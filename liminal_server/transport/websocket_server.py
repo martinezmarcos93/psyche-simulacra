@@ -62,7 +62,7 @@ class LiminalServer:
         clock:          LiminalClock,
         sim_registry:   SimulationRegistry,
         agent_registry: AgentRegistry,
-        host:           str = "0.0.0.0",
+        host:           str = "127.0.0.1",
         port:           int = 8765,
     ) -> None:
         self.world          = world

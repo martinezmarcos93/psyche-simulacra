@@ -6,56 +6,8 @@ from core.social.collective_field import CollectiveField
 from core.social.mythology import MythologyEngine, MythCrystal
 from core.time import TimePoint
 from core.simulation import SimulationRunner
-from obsidian.reader import ObsidianReader
 from obsidian.writer import ObsidianWriter
 from obsidian.sync import ObsidianSync
-
-def test_obsidian_reader(tmp_path) -> None:
-    # Create a temp vault folder structure
-    vault_dir = tmp_path / "vault"
-    personas_dir = vault_dir / "Personas"
-    personas_dir.mkdir(parents=True)
-    
-    agent_file = personas_dir / "kairos.md"
-    agent_file.write_text("""---
-id: kairos
-nombre: Kairos
-rol: heroe
-edad: 30
-sexo: M
-is_alive: true
-posicion: [2, 3]
-humor: 0.85
-energia: 0.90
-ansiedad: 0.15
-needs:
-  hambre: 0.10
-  fatiga: 0.20
-  sed: 0.05
-  sociabilidad: 0.30
-arquetipos:
-  self: 0.80
-  persona: 0.75
-  sombra: 0.10
-  anima_animus: 0.60
-  heroe: 0.95
----
-# Body content
-""", encoding="utf-8")
-    
-    reader = ObsidianReader(vault_path=str(vault_dir))
-    data = reader.read_agent("kairos")
-    
-    assert data["id"] == "kairos"
-    assert data["nombre"] == "Kairos"
-    assert data["rol"] == "heroe"
-    assert data["posicion"] == [2, 3]
-    assert data["needs"]["hambre"] == 0.10
-    assert data["arquetipos"]["heroe"] == 0.95
-    
-    all_agents = reader.read_all_agents()
-    assert "kairos" in all_agents
-    assert all_agents["kairos"]["nombre"] == "Kairos"
 
 def test_obsidian_writer(tmp_path) -> None:
     vault_dir = tmp_path / "vault"
@@ -134,50 +86,6 @@ def test_collective_and_mythology_writing(tmp_path) -> None:
     assert "Mito Activo: Héroe vs Monstruo" in content_myth
     assert "[[kairos]]" in content_myth
     assert "[[moros]]" in content_myth
-
-def test_sync_from_vault(tmp_path) -> None:
-    vault_dir = tmp_path / "vault"
-    sync = ObsidianSync(vault_path=str(vault_dir))
-    
-    # Write a modified file to vault
-    personas_dir = vault_dir / "Personas"
-    personas_dir.mkdir(parents=True)
-    agent_file = personas_dir / "kairos.md"
-    agent_file.write_text("""---
-id: kairos
-nombre: Kairos Modificado
-rol: superheroe
-edad: 32
-sexo: M
-is_alive: true
-posicion: [4, 4]
-humor: 0.99
-energia: 0.99
-ansiedad: 0.01
-needs:
-  hambre: 0.00
-  fatiga: 0.00
-  sed: 0.00
-  sociabilidad: 0.00
-arquetipos:
-  heroe: 0.99
-  sombra: 0.01
----
-""", encoding="utf-8")
-    
-    agents = {
-        "kairos": Agent(agent_id="kairos", nombre="Kairos Original", posicion=(2, 3))
-    }
-    
-    sync.sync_from_vault(agents)
-    
-    assert agents["kairos"].nombre == "Kairos Modificado"
-    assert agents["kairos"].rol == "superheroe"
-    assert agents["kairos"].edad == 32
-    assert agents["kairos"].humor == 0.99
-    assert agents["kairos"].needs.hambre == 0.00
-    assert agents["kairos"].archetypes.heroe == 0.99
-    assert agents["kairos"].archetypes.sombra == 0.01
 
 def test_simulation_integration_sync(tmp_path) -> None:
     db_path = tmp_path / "sim.db"

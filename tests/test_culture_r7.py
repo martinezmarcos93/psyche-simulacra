@@ -17,7 +17,6 @@ from unittest.mock import patch
 
 _HEADLESS_PATCHES = [
     patch("obsidian.sync.ObsidianSync.sync_day",               lambda *a, **k: None),
-    patch("obsidian.sync.ObsidianSync.sync_from_vault",        lambda *a, **k: None),
     patch("core.narrative.narrator.NarratorEngine._write_legend", lambda *a, **k: None),
     patch("core.narrative.narrator.NarratorEngine.drain",      lambda *a, **k: None),
     patch("core.narrative.narrator.NarratorEngine.stop",       lambda *a, **k: None),

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import random
-import uuid
+import hashlib
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
@@ -196,6 +196,7 @@ class CulturalMemory:
         self.records:  list[TransmissionRecord] = []
         self._distort  = DistortionEngine()
         self._rng      = random.Random(seed)
+        self._n_eventos = 0
 
     # ── Ingesta de eventos ────────────────────────────────────────────────────
 
@@ -208,8 +209,10 @@ class CulturalMemory:
         descripcion:         str,
         intensidad:          float,
     ) -> None:
+        self._n_eventos += 1
+        clave = f"{self.tribe_id}:{dia}:{self._n_eventos}"
         rec = TransmissionRecord(
-            event_id             = str(uuid.uuid4())[:8],
+            event_id             = hashlib.sha256(clave.encode()).hexdigest()[:8],
             dia_origen           = dia,
             agente_origen        = agente_nombre,
             arquetipo_origen     = arquetipo_dominante,
@@ -315,4 +318,5 @@ class CulturalMemory:
     def from_dict(cls, data: dict) -> CulturalMemory:
         cm = cls(tribe_id=data.get("tribe_id", "unknown"))
         cm.records = [TransmissionRecord.from_dict(r) for r in data.get("records", [])]
+        cm._n_eventos = len(cm.records)
         return cm

@@ -166,7 +166,7 @@ Lectura del mito del Edén trasladada al modelo: una fuerza ordenadora organiza 
 
 Sistema opcional que conecta múltiples instancias de PSYCHE SIMULACRA a través de un servidor WebSocket central. Permite que agentes de distintas simulaciones (en la misma PC o en PCs diferentes) se encuentren en un espacio compartido.
 
-- **`sim_identity`** — cada simulación genera un `SIM_ID` único persistido en `data/sim_id.txt`
+- **`sim_identity`** — cada simulación genera un `SIM_ID` al azar persistido en `data/sim_id.txt` (sin datos del equipo)
 - **`PortalHex`** — hexágono portal de posición determinista (depende del seed); se renderiza como nodo estrella en el mapa
 - **`LiminalClient`** — cliente WebSocket asyncio; se conecta al servidor liminal en background
 - **`AgentTransferHandler`** — registrado en el `SimulationClock` a `priority=25`; cuando un agente pisa el portal activa `agent.in_liminal = True`, lo suspende del ciclo de actualización local y lo envía al servidor
@@ -177,7 +177,7 @@ Sistema opcional que conecta múltiples instancias de PSYCHE SIMULACRA a través
 ### Persistencia y observabilidad
 - **SQLite** (WAL) — snapshots de agentes, clima, escenario, muertes, sesiones
 - **CheckpointManager** — guardado atómico JSON cada 10 días + al apagar
-- **Obsidian Vault** — sincronización diaria: `vault/Personas/`, `vault/Colectivo/`, `vault/Tribus/`, `vault/Colectivo/Leyendas/`
+- **Obsidian Vault** — solo de salida (los agentes nunca lo leen), escritura diaria: `vault/Personas/`, `vault/Colectivo/`, `vault/Tribus/`, `vault/Colectivo/Leyendas/`
 - **Panel de corridas NiceGUI** (`python main.py`, puerto 8080) — lanza y sigue varias corridas en paralelo, cada una aislada en su carpeta; abre el **monitor en vivo** de la que se elija (9 tabs: mapa hexagonal, red social cuántica, campo colectivo, tendencias, inspector de agentes, sueños, civilización y Zona Liminal) o el **visor de estado final** de una corrida terminada. Detalle en *Ejecución*
 - **Visualizador Pygame** (`scripts/visualizer.py`) — mapa hexagonal en tiempo real con zoom y panning; alternativa ligera al dashboard web
 
@@ -280,9 +280,8 @@ psyche-simulacra/
 │   └── session_log.py                SessionLog
 │
 ├── obsidian/
-│   ├── reader.py                     Lee frontmatter YAML
 │   ├── writer.py                     Escribe Personas, Tribus, Colectivo
-│   └── sync.py                       Sincronizacion bidireccional
+│   └── sync.py                       Escritura diaria al vault (solo salida)
 │
 ├── vault/                            Vault de Obsidian (generado en runtime)
 │   ├── Personas/                     Un .md por agente
@@ -450,7 +449,7 @@ servidor intercambian personas.
 **Flujo típico en la misma PC (desarrollo/pruebas):**
 1. `python main.py` → *Avanzado* → activar Zona Liminal → lanzar dos o más corridas → *Ver en vivo* → tab Zona Liminal
 
-**Flujo entre dos PCs:** el servidor liminal puede iniciarse manualmente en el host:
+**Flujo entre dos PCs:** por defecto el servidor solo escucha en la propia PC. Para abrirlo a otra hay que iniciarlo a mano (no tiene contraseña: usarlo solo en una red propia):
 ```bash
 python liminal_server/main.py --host 0.0.0.0 --port 8765 --seed 0
 ```

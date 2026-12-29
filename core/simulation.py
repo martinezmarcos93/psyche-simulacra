@@ -4,7 +4,9 @@ import atexit
 import dataclasses
 import json
 import os
+import signal
 import sys
+import threading
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -15,8 +17,9 @@ from core.narrative.narrator import NarratorEngine
 from core.metrics import EmergenceMetrics, MetricsExporter
 from core.metrics.flujos import ContadorFlujos, mapeo_vivos
 from core.metrics.exporter import _DEFAULT_DIR as _METRICS_DIR
+from core.runtime.aislamiento import azar_python_fijo, parametros_del_entorno
 from persistence import DatabaseManager, WriteBuffer, CheckpointManager, SessionLog
-from obsidian.sync import ObsidianSync
+from obsidian.sync import ObsidianSync, preparar_vault_nuevo
 
 if TYPE_CHECKING:
     from core.runtime.event_bus import EventBus
@@ -25,6 +28,24 @@ _DEFAULT_DB          = "data/db/simulation.db"
 _DEFAULT_CHECKPOINTS = "data/checkpoints"
 _DEFAULT_VAULT       = os.environ.get("VAULT_PATH", "vault")
 _CHECKPOINT_EVERY    = int(os.environ.get("CHECKPOINT_INTERVAL", "10"))  # días simulados
+
+
+def _avisar_azar() -> None:
+    if not azar_python_fijo():
+        print("  [Aviso] PYTHONHASHSEED no está fijo: esta historia no se podrá repetir "
+              "con la misma semilla. Usá main.py, scripts/ o PYTHONHASHSEED=0.", file=sys.stderr)
+
+
+def _avisar_parametros(guardados: dict | None) -> None:
+    """Avisa si la corrida se reanuda con parámetros distintos a los que tenía."""
+    if guardados is None:
+        return
+    ahora = parametros_del_entorno()
+    cambios = [f"{k}: {guardados.get(k, 'default')} → {ahora.get(k, 'default')}"
+               for k in sorted({*guardados, *ahora}) if guardados.get(k) != ahora.get(k)]
+    if cambios:
+        print(f"  [Aviso] Parámetros distintos a los guardados: {'; '.join(cambios)}",
+              file=sys.stderr)
 
 
 class SimulationRunner:
@@ -57,6 +78,7 @@ class SimulationRunner:
         self.contador_flujos    = ContadorFlujos()
 
         self._last_cp_dia:  int = -1
+        self._cp_pendiente: str | None = None  # se guarda al terminar el tick
         self._death_cursor: int = 0
 
         # Estado interno para detección de eventos narrativos
@@ -90,6 +112,8 @@ class SimulationRunner:
 
         self.clock.on_tick(self._persist_tick, priority=ClockPriority.PERSISTENCE)
         self.clock.on_day(self._persist_day,   priority=ClockPriority.PERSISTENCE)
+
+        self.clock.on_tick_end(self._guardar_pendiente)
 
         atexit.register(self._emergency_save)
 
@@ -224,9 +248,16 @@ class SimulationRunner:
         # Checkpoint automático cada N días
         if dia > 0 and dia % _CHECKPOINT_EVERY == 0 and dia != self._last_cp_dia:
             self._last_cp_dia = dia
-            self._save_checkpoint(reason=f"auto_dia_{dia}")
+            # A mitad del tick el mundo está incompleto: guardar ahora haría que
+            # al reanudar se repitiera el día.
+            self._cp_pendiente = f"auto_dia_{dia}"
         elif len(self.buffer) >= 200:
             self.buffer.flush()
+
+    def _guardar_pendiente(self) -> None:
+        if self._cp_pendiente is not None:
+            razon, self._cp_pendiente = self._cp_pendiente, None
+            self._save_checkpoint(reason=razon)
 
     def _persist_eden_event(self, eden_event: dict) -> None:
         """Escribe data/metrics/eden_event.json con el acto de desafío que
@@ -401,12 +432,27 @@ class SimulationRunner:
         self.clock.on_day(_extinction_check, priority=ClockPriority.EXTINCTION)
 
         self.narrator.start()
+        restaurar_sigint = self._ctrl_c_ordenado()
         try:
             self.clock.start()
         except KeyboardInterrupt:
             pass
         finally:
+            restaurar_sigint()
             self._shutdown_gracefully()
+
+    def _ctrl_c_ordenado(self):
+        """El primer Ctrl+C termina el tick en curso; el segundo corta ya."""
+        if threading.current_thread() is not threading.main_thread():
+            return lambda: None
+        previo = signal.getsignal(signal.SIGINT)
+
+        def _parar(signum, frame) -> None:
+            signal.signal(signal.SIGINT, previo)
+            self.clock.shutdown()
+
+        signal.signal(signal.SIGINT, _parar)
+        return lambda: signal.signal(signal.SIGINT, previo)
 
     def shutdown(self) -> None:
         self.clock.shutdown()
@@ -417,13 +463,17 @@ class SimulationRunner:
         # 1. Checkpoint primero — antes de cualquier operación que pueda bloquearse
         try:
             self.buffer.flush()
-            self.cp_mgr.save(
-                world      = self.world,
-                agents     = self.agents,
-                clock_dict = self.clock.to_dict(),
-                session_id = self.session.session_id,
-                reason     = "shutdown",
-            )
+            if self.clock.en_tick:
+                print("[shutdown] corte a mitad de un tick: se conserva el último "
+                      "checkpoint consistente", file=sys.stderr)
+            else:
+                self.cp_mgr.save(
+                    world      = self.world,
+                    agents     = self.agents,
+                    clock_dict = self.clock.to_dict(),
+                    session_id = self.session.session_id,
+                    reason     = "shutdown",
+                )
             self.session.close(
                 dia_actual = self.clock.to_dict().get("dia_simulado", 0),
                 razon      = "normal",
@@ -443,6 +493,8 @@ class SimulationRunner:
             print(f"[shutdown] metrics error: {e}", file=sys.stderr)
 
     def _emergency_save(self) -> None:
+        if self.clock.en_tick:
+            return  # estado a medio cambiar: vale más el último checkpoint
         try:
             self._save_checkpoint(reason="emergency")
         except Exception:
@@ -463,6 +515,10 @@ class SimulationRunner:
         vault_path:     str = _DEFAULT_VAULT,
     ) -> SimulationRunner:
         """Crea una nueva simulación desde el archivo de semillas."""
+        _avisar_azar()
+        # Primero el vault: si es ajeno se corta antes de borrar nada
+        preparar_vault_nuevo(vault_path)
+
         # Limpiar base de datos vieja
         db_file = Path(db_path)
         db_file.parent.mkdir(parents=True, exist_ok=True)
@@ -477,35 +533,14 @@ class SimulationRunner:
         # Limpiar checkpoints viejos
         cp_path = Path(checkpoint_dir)
         if cp_path.exists():
-            for f in cp_path.glob("checkpoint_*.json"):
+            for f in [*cp_path.glob("checkpoint_*.json"), *cp_path.glob("checkpoint_*.estado")]:
                 try:
                     f.unlink()
                 except Exception as e:
                     print(f"[new_session] checkpoint cleanup error {f.name}: {e}", file=sys.stderr)
 
-        # Limpiar archivos viejos del Obsidian vault
-        vault_dir = Path(vault_path)
-        if vault_dir.exists():
-            for sub in ["Personas", "Colectivo", "Meta", "Tribus"]:
-                sub_dir = vault_dir / sub
-                if sub_dir.exists():
-                    for f in sub_dir.glob("*.md"):
-                        try:
-                            f.unlink()
-                        except Exception as e:
-                            print(f"[new_session] vault cleanup error {f.name}: {e}", file=sys.stderr)
-            # Subcarpeta de leyendas narrativas
-            leyendas_dir = vault_dir / "Colectivo" / "Leyendas"
-            if leyendas_dir.exists():
-                for f in leyendas_dir.glob("*.md"):
-                    try:
-                        f.unlink()
-                    except Exception as e:
-                        print(f"[new_session] vault cleanup error {f.name}: {e}", file=sys.stderr)
-
         runner = cls(seed=seed, db_path=db_path, checkpoint_dir=checkpoint_dir, vault_path=vault_path)
         runner.agents = AgentCore.from_yaml(seed_file, runner.world, seed=seed)
-        runner.obsidian_sync.sync_from_vault(runner.agents.agents)
         runner._wire_handlers()
         runner.session.start(dia_inicio=0)
         return runner
@@ -519,8 +554,12 @@ class SimulationRunner:
         vault_path:      str = _DEFAULT_VAULT,
     ) -> SimulationRunner:
         """Reanuda desde el checkpoint más reciente (o uno específico)."""
+        _avisar_azar()
         tmp_cp = CheckpointManager(checkpoint_dir=checkpoint_dir)
-        data   = tmp_cp.load(checkpoint_path) if checkpoint_path else tmp_cp.load_latest()
+        path   = Path(checkpoint_path) if checkpoint_path else tmp_cp.latest_path()
+        data   = tmp_cp.load(path)
+        exacto = tmp_cp.load_exacto(path, data)
+        _avisar_parametros(data.get("parametros"))
 
         # El seed del mundo está guardado en data["world"]["seed"]
         seed = data.get("world", {}).get("seed", 42)
@@ -530,12 +569,13 @@ class SimulationRunner:
         # Restaurar clock con el día/hora del checkpoint
         runner.clock = SimulationClock.from_dict(data["reloj"])
 
-        # Restaurar mundo (biomas ya generados con el seed correcto)
-        runner.world.restore_from_state_dict(data["world"])
-
-        # Restaurar agentes
-        runner.agents = AgentCore.from_dict(data["agentes"], runner.world)
-        runner.obsidian_sync.sync_from_vault(runner.agents.agents)
+        if exacto is not None:
+            runner.world  = exacto["world"]
+            runner.agents = exacto["agents"]
+        else:
+            # Checkpoint viejo o de otro motor: reconstrucción aproximada desde el JSON
+            runner.world.restore_from_state_dict(data["world"])
+            runner.agents = AgentCore.from_dict(data["agentes"], runner.world)
 
         # Re-wiring con el clock y agents restaurados
         runner._wire_handlers()

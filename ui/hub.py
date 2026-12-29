@@ -69,6 +69,7 @@ def _entorno_hijo() -> dict[str, str]:
     env = {k: v for k, v in os.environ.items() if not k.startswith(("NICEGUI_", "PYTEST_"))}
     env["PSYCHE_HUB_URL"] = f"http://127.0.0.1:{HUB_PORT}"
     env["PYTHONUNBUFFERED"] = "1"
+    env["PYTHONHASHSEED"] = "0"  # solo sirve si está puesto antes de arrancar Python
     env["PYTHONIOENCODING"] = "utf-8"
     return env
 
@@ -202,7 +203,7 @@ class Gestor:
             cmd = [sys.executable, "--liminal-server"]
         else:
             cmd = [sys.executable, str(ROOT / "main.py"), "--liminal-server"]
-        cmd += ["--host", "0.0.0.0", "--port", str(port), "--seed", "0"]
+        cmd += ["--host", "127.0.0.1", "--port", str(port), "--seed", "0"]
         kwargs: dict = {}
         if sys.platform == "win32":
             kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW

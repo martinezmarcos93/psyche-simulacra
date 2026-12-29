@@ -45,7 +45,8 @@ pyz = PYZ(a.pure)
 exe = EXE(
     pyz,
     a.scripts,
-    [],
+    # Equivale a PYTHONHASHSEED=0: misma semilla, misma historia
+    [("hash_seed=0", None, "OPTION")],
     exclude_binaries=True,
     name="PsycheSimulacra",
     console=False,          # sin ventana de consola; la salida va a psyche.log

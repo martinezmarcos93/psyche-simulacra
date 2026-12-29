@@ -38,6 +38,8 @@ def main(argv: list[str] | None = None) -> None:
     if argv[:1] in (["--corrida"], ["--ver"]):
         if len(argv) < 2:
             sys.exit(f"Uso: main.py {argv[0]} <carpeta>")
+        from core.runtime.aislamiento import fijar_azar_python
+        fijar_azar_python()
         from ui.corrida_worker import ejecutar
         ejecutar(argv[1], ver=(argv[0] == "--ver"))
         return

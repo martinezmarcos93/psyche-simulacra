@@ -86,4 +86,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    from core.runtime.aislamiento import fijar_azar_python
+    fijar_azar_python()
     main()

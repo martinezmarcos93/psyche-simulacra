@@ -15,7 +15,6 @@ _SEED      = 42
 # Parchear ObsidianSync y NarratorEngine para no escribir en disco durante tests
 _NOOP_PATCHES = [
     patch("obsidian.sync.ObsidianSync.sync_all",           lambda *a, **k: None),
-    patch("obsidian.sync.ObsidianSync.sync_from_vault",    lambda *a, **k: None),
     patch("core.narrative.narrator.NarratorEngine.drain",  lambda *a, **k: None),
     patch("core.narrative.narrator.NarratorEngine.stop",   lambda *a, **k: None),
 ]
@@ -31,7 +30,6 @@ def _run_and_collect(seed: int, days: int, tmp_path: Path) -> dict:
 
     patches = [
         patch("obsidian.sync.ObsidianSync.sync_day",              lambda *a, **k: None),
-        patch("obsidian.sync.ObsidianSync.sync_from_vault",       lambda *a, **k: None),
         patch("core.narrative.narrator.NarratorEngine._write_legend", lambda *a, **k: None),
         patch("core.narrative.narrator.NarratorEngine.drain",     lambda *a, **k: None),
         patch("core.narrative.narrator.NarratorEngine.stop",      lambda *a, **k: None),

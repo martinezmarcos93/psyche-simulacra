@@ -3,13 +3,12 @@ core/liminal/sim_identity.py â€” Identidad global de esta instancia de simulaciÃ
 
 El SIM_ID se genera la primera vez y se guarda en data/sim_id.txt.
 En ejecuciones posteriores, se carga desde ese archivo.
-El formato es: SIM:<8 chars del hostname>:<uuid4 corto>
+El formato es: SIM:<12 hex al azar>. No contiene datos del equipo ni del usuario.
 """
 
 from __future__ import annotations
 
 import os
-import socket
 import uuid
 from pathlib import Path
 
@@ -24,13 +23,12 @@ def load_or_create_sim_id() -> str:
     """
     if _SIM_ID_FILE.exists():
         sim_id = _SIM_ID_FILE.read_text(encoding="utf-8").strip()
-        if sim_id:
+        # Los ID viejos (SIM:<equipo>:<uuid>) llevaban el nombre de la PC: se reemplazan
+        if sim_id and sim_id.count(":") == 1:
             return sim_id
 
     # Generar nuevo ID
-    hostname = socket.gethostname()[:8].replace(" ", "_")
-    uid      = str(uuid.uuid4())[:8]
-    sim_id   = f"SIM:{hostname}:{uid}"
+    sim_id = f"SIM:{uuid.uuid4().hex[:12]}"
 
     _SIM_ID_FILE.parent.mkdir(parents=True, exist_ok=True)
     _SIM_ID_FILE.write_text(sim_id, encoding="utf-8")

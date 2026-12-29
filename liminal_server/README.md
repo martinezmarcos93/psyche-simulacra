@@ -128,9 +128,9 @@ PC-A  (terminal 1)          PC-A  (terminal 2)        PC-B  (terminal 2)
 ## Uso manual (alternativa al launcher)
 
 ```bash
-# Servidor
+# Servidor (solo esta PC; para otra PC agregar --host 0.0.0.0, en una red propia)
 cd liminal_server
-python main.py --host 0.0.0.0 --port 8765 --seed 0
+python main.py --port 8765 --seed 0
 
 # Cliente (misma PC)
 python scripts/visualizer.py --liminal

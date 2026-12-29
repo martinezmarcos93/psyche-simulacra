@@ -88,6 +88,9 @@ class SimulationClock:
         self._on_pause_handlers:    list[Callable[[TimePoint, str], None]]              = []
         self._on_resume_handlers:   list[Callable[[TimePoint], None]]                  = []
         self._on_shutdown_handlers: list[Callable[[TimePoint], None]]                  = []
+        self._on_tick_end_handlers: list[Callable[[], None]]                           = []
+        # True mientras corren los handlers: el estado del mundo está a medio cambiar
+        self._en_tick: bool = False
 
         # Performance
         self._ticks_this_session: int   = 0
@@ -113,6 +116,10 @@ class SimulationClock:
     def on_season_change(self, handler: Callable[[TimePoint], None], priority: int = 50) -> None:
         self._on_season_handlers.append((priority, handler))
         self._on_season_handlers.sort(key=lambda x: x[0])
+
+    def on_tick_end(self, handler: Callable[[], None]) -> None:
+        """Se llama entre un tick y el siguiente, con el mundo en estado consistente."""
+        self._on_tick_end_handlers.append(handler)
 
     def on_pause(self, handler: Callable[[TimePoint, str], None]) -> None:
         self._on_pause_handlers.append(handler)
@@ -169,6 +176,7 @@ class SimulationClock:
         while self._state == ClockState.RUNNING:
             tick_start = time.monotonic()
             tp = self._make_timepoint()
+            self._en_tick = True
 
             self._emit_tick(tp)
 
@@ -179,6 +187,9 @@ class SimulationClock:
 
             self._tick += 1
             self._ticks_this_session += 1
+            self._en_tick = False
+            for handler in self._on_tick_end_handlers:
+                handler()
 
             if self._min_tick_interval is not None:
                 elapsed = time.monotonic() - tick_start
@@ -224,6 +235,10 @@ class SimulationClock:
     @property
     def is_running(self) -> bool:
         return self._state == ClockState.RUNNING
+
+    @property
+    def en_tick(self) -> bool:
+        return self._en_tick
 
     @property
     def tick(self) -> int:

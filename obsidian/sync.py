@@ -1,15 +1,43 @@
-from obsidian.reader import ObsidianReader
+import sys
+from pathlib import Path
+
 from obsidian.writer import ObsidianWriter
 
+# Señal de que un vault lo creó la simulación y, por lo tanto, puede vaciarlo.
+MARCA_VAULT = ".psyche-vault"
+_CARPETAS_GENERADAS = ("Personas", "Colectivo", "Colectivo/Leyendas", "Meta", "Tribus")
+
+
+def preparar_vault_nuevo(vault_path: str) -> None:
+    """Vacía las notas de la corrida anterior. Nunca toca un vault ajeno."""
+    vault = Path(vault_path)
+    marca = vault / MARCA_VAULT
+    if not marca.exists():
+        if vault.exists() and any(vault.iterdir()):
+            raise RuntimeError(
+                f"'{vault}' ya tiene contenido y no lo creó la simulación: no se toca. "
+                f"Elegí otra carpeta o, si es de una corrida vieja, creá en ella un "
+                f"archivo vacío llamado {MARCA_VAULT}."
+            )
+        vault.mkdir(parents=True, exist_ok=True)
+        marca.write_text("Carpeta generada por PSYCHE SIMULACRA: cada corrida nueva "
+                         "borra sus notas.\n", encoding="utf-8")
+        return
+    for sub in _CARPETAS_GENERADAS:
+        for f in (vault / sub).glob("*.md"):
+            try:
+                f.unlink()
+            except OSError as e:
+                print(f"[new_session] vault cleanup error {f.name}: {e}", file=sys.stderr)
+
+
 class ObsidianSync:
-    """Orchestrates bidirectional synchronization between the Python simulation and the Obsidian vault.
-    
-    Acts as the main API for the simulation loop to persist daily updates into the vault,
-    and load manual frontmatter configurations on demand.
+    """Escribe el estado diario de la simulación en el vault de Obsidian.
+
+    Es de un solo sentido: los agentes nunca leen el vault.
     """
     def __init__(self, vault_path: str = "vault"):
         self.vault_path = vault_path
-        self.reader = ObsidianReader(vault_path)
         self.writer = ObsidianWriter(vault_path)
 
     def sync_day(
@@ -44,54 +72,3 @@ class ObsidianSync:
         # 6. Write culture material registry (Colectivo/Cultura_Material.md)
         if culture_engine is not None:
             self.writer.write_cultura(culture_engine, agents, dia)
-
-    def sync_from_vault(self, agents: dict) -> None:
-        """Reads frontmatters from the vault and updates agent psychological parameters or traits.
-        
-        This enables external manual modifications in Obsidian to feed back into the Python simulation.
-        
-        Args:
-            agents: A dictionary of active agent instances in Python.
-        """
-        vault_data = self.reader.read_all_agents()
-        for agent_id, data in vault_data.items():
-            if agent_id in agents:
-                agent = agents[agent_id]
-                
-                # Update basic metadata
-                if "nombre" in data:
-                    agent.nombre = str(data["nombre"])
-                if "rol" in data:
-                    agent.rol = str(data["rol"])
-                if "edad" in data:
-                    agent.edad = int(data["edad"])
-                if "sexo" in data:
-                    agent.sexo = str(data["sexo"])
-                if "is_alive" in data:
-                    agent.is_alive = bool(data["is_alive"])
-                if "humor" in data:
-                    agent.humor = float(data["humor"])
-                if "energia" in data:
-                    agent.energia = float(data["energia"])
-                if "ansiedad" in data:
-                    agent.ansiedad = float(data["ansiedad"])
-                
-                # Update needs
-                if "needs" in data and isinstance(data["needs"], dict):
-                    needs_data = data["needs"]
-                    if "hambre" in needs_data:
-                        agent.needs.hambre = float(needs_data["hambre"])
-                    if "sed" in needs_data:
-                        agent.needs.sed = float(needs_data["sed"])
-                    if "fatiga" in needs_data:
-                        agent.needs.fatiga = float(needs_data["fatiga"])
-                    if "sociabilidad" in needs_data:
-                        agent.needs.sociabilidad = float(needs_data["sociabilidad"])
-                        
-                # Update archetypes
-                if "arquetipos" in data and isinstance(data["arquetipos"], dict):
-                    arch_data = data["arquetipos"]
-                    for arch_name, arch_val in arch_data.items():
-                        val_name = "self_" if arch_name == "self" else arch_name
-                        if hasattr(agent.archetypes, val_name):
-                            setattr(agent.archetypes, val_name, float(arch_val))

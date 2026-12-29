@@ -94,7 +94,8 @@ cantidad de tribus y si el orden sigue vigente o cuándo se rompió.
   congelado en su último día.
 - **Detener:** la corrida termina el día en curso y guarda todo.
 - **Reanudar:** continúa una corrida detenida o interrumpida desde su último
-  guardado.
+  guardado. La historia es la misma que si no se hubiera parado, salvo que el
+  programa se haya actualizado en el medio (queda avisado en `corrida.log`).
 - **Carpeta:** abre la carpeta con todos sus datos.
 - **Borrar:** pide confirmación; no se puede deshacer.
 
@@ -115,7 +116,7 @@ Cada corrida tiene su carpeta (en Windows: `Documentos\PsycheSimulacra\corridas`
 | `data/metrics/emergence_summary.json` | Resumen estadístico de toda la corrida. |
 | `data/metrics/eden_event.json` | Solo en Edén, si el orden se rompió: el acto de ruptura completo. |
 | `data/db/simulation.db` | Base de datos completa (SQLite): personas, muertes, clima, cultura. |
-| `vault/` | Notas por persona, tribu y colectivo (se pueden abrir con Obsidian). |
+| `vault/` | Notas por persona, tribu y colectivo (se pueden abrir con Obsidian). Es solo de salida: editarlas no cambia la simulación. |
 | `corrida.log` | Registro técnico; útil si algo falla. |
 
 ### Columnas principales de la serie diaria

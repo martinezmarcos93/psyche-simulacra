@@ -7,7 +7,7 @@ y el otro configura SERVER_HOST con la IP pública del hosteador en su cliente.
 """
 
 # ── Red ──────────────────────────────────────────────────────────────────────
-SERVER_HOST = "0.0.0.0"   # Escucha en todas las interfaces
+SERVER_HOST = "127.0.0.1"  # Solo esta PC. Para otra PC: --host 0.0.0.0 (sin contraseña: usar en red propia)
 SERVER_PORT = 8765
 
 # ── Mapa liminal ─────────────────────────────────────────────────────────────

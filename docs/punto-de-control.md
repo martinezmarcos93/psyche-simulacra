@@ -1,27 +1,25 @@
 # Punto de control
 
 <!-- PUNTO-DE-CONTROL -->
-**Actualizado:** 2026-11-15
+**Actualizado:** 2026-12-29
 
-**Tarea actual:** ninguna en curso. Rediseño «Laboratorio de Fenómenos» ya en `main`
-(`adba984`); solo existe la rama `main`. Detalle en `docs/handoffs/2026-11-15.md`.
+**Tarea actual:** aislamiento del mundo terminado en la rama local
+`feat/aislamiento-simulacion` (sin push ni merge). Detalle en
+`docs/decisions/ADR-002-aislamiento-del-mundo.md`.
 
-**Próximo paso:** preguntarle a Marcos qué capas del mapa entran
-(`docs/proposals/2026-11-14-mapa-observatorio-revision.md`). Recomendado empezar por
-A (memoria del territorio: marcas de `core/world/psychic_geography.py`) y B (halo
-liminal), ambas solo en `_build_hex_map` de `ui/psyche_ui.py`.
-
-**Decisiones tomadas (15/11):** natalidad configurable por el usuario, no cambiar
-defaults; modelo de adicción, todavía no.
+**Próximo paso:** que Marcos apruebe el merge y elija la primera mejora. Recomendado:
+crianza de los niños (hoy viven solos desde que nacen).
 
 **Pendientes:**
-- Probar el instalador en un Windows real (`packaginguild.bat`).
-- Narrativa en la entrega al sociólogo: recomendado apagada (ya es el default).
-- Punto 3 de la propuesta WorldBox: intervenciones programadas.
+- Probar el instalador en un Windows real (`packaging\build.bat`), incluido `hash_seed=0`.
+- Capas del mapa: `docs/proposals/2026-11-14-mapa-observatorio-revision.md` (A y B).
+- Intervenciones programadas (punto 3 de la propuesta WorldBox).
+
+**Decisiones vigentes (15/11):** natalidad configurable, no cambiar defaults; modelo de
+adicción, todavía no.
 
 **Bloqueos:** ninguno.
 
-**Archivos en curso:** ninguno.
-
-**Notas:** suite completa ~40 min con `PYTHONHASHSEED=0`; no hay CI.
+**Notas:** suite completa ~50 min repartida en 3 procesos, con `PYTHONHASHSEED=0`; no hay
+CI. Los checkpoints anteriores al 29/12 se reanudan de forma aproximada (se avisa).
 <!-- /PUNTO-DE-CONTROL -->

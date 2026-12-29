@@ -8,6 +8,7 @@ dispara el envío al servidor. También procesa los eventos entrantes del servid
 from __future__ import annotations
 
 import logging
+import math
 import threading
 from typing import TYPE_CHECKING
 
@@ -43,6 +44,17 @@ _ARCH_RESONANCE: dict[str, str] = {
     "self":         "mandala_incompleto",
 }
 _DEFAULT_RESONANCE = "eco_de_otro_mundo"
+
+
+_TIPOS_MITO = frozenset({"cosmogonia", "teogonia", "antropogonia", "escatologia", "mito_moral"})
+_MAX_ENCUENTROS = 8  # por viaje; un servidor no puede empujar más que esto
+
+
+def _intensidad(valor: object) -> float:
+    """Número entre 0 y 1; cualquier otra cosa que mande la red vale 0."""
+    if isinstance(valor, bool) or not isinstance(valor, (int, float)) or not math.isfinite(valor):
+        return 0.0
+    return max(0.0, min(1.0, float(valor)))
 
 
 def _fallback_turn(agent_name: str, local: dict, other: dict, turn: int) -> str:
@@ -401,11 +413,10 @@ class AgentTransferHandler:
         for entry in (event.get("agent_a_id", ""), event.get("agent_b_id", "")):
             agent = self._agents.agents.get(entry)
             if agent and hasattr(agent, "episodic_log"):
-                other = b_name if agent.nombre == a_name else a_name
-                snippet = turns[-1]["text"][:80] if turns else ""
+                # El texto lo escribe un LLM o la red: queda en la transcripción,
+                # no en la memoria (los sueños se arman leyendo la memoria).
                 agent.episodic_log.append(
-                    f"[DIÁLOGO_LIMINAL] Crucé palabras con {other} de otra civilización. "
-                    f"Sus últimas palabras: «{snippet}»"
+                    "[DIÁLOGO_LIMINAL] Crucé palabras con alguien de otra civilización."
                 )
 
         # Presión mítica: un diálogo inter-civilizacional es un evento mayor
@@ -440,8 +451,8 @@ class AgentTransferHandler:
         agent_id  = event.get("agent_id", "")
         encounters = event.get("encounters", [])
         agent     = self._agents.agents.get(agent_id)
-        if agent is None:
-            logger.warning(f"Retorno de agente desconocido: {agent_id}")
+        if agent is None or not agent.in_liminal:
+            logger.warning(f"Retorno de agente desconocido o que no había salido: {agent_id}")
             return
 
         agent.in_liminal = False
@@ -466,9 +477,11 @@ class AgentTransferHandler:
 
     def _apply_encounter_effects(self, agent, encounters: list) -> None:
         """Aplica sobre el agente los efectos de cada encuentro cross-sim vivido en el liminal."""
+        encounters = encounters[:_MAX_ENCUENTROS]
         for enc in encounters:
-            nombre_enc = enc.get("nombre", "desconocido")
-            dom_arch   = enc.get("dominant_archetype", "sombra")
+            dom_arch = enc.get("dominant_archetype", "sombra")
+            if dom_arch not in _ARCH_RESONANCE:
+                dom_arch = "desconocido"
 
             # 1. Nudge arquetípico: el arquetipo del ser encontrado deja huella
             arch_attr = "self_" if dom_arch == "self" else dom_arch
@@ -479,7 +492,7 @@ class AgentTransferHandler:
             # 2. Registro en memoria episódica
             if hasattr(agent, "episodic_log"):
                 agent.episodic_log.append(
-                    f"[LIMINAL_ENCUENTRO] Crucé el portal y encontré a {nombre_enc} "
+                    f"[LIMINAL_ENCUENTRO] Crucé el portal y encontré a alguien "
                     f"de otra civilización. Su espíritu portaba el arquetipo {dom_arch}."
                 )
 
@@ -488,7 +501,6 @@ class AgentTransferHandler:
                 agent._pending_liminal_encounter = {
                     "resonancia":          _ARCH_RESONANCE.get(dom_arch, _DEFAULT_RESONANCE),
                     "dominant_archetype":  dom_arch,
-                    "nombre":              nombre_enc,
                 }
 
         # 4. Campo colectivo: la visión de otro mundo genera presión mítica
@@ -500,8 +512,10 @@ class AgentTransferHandler:
         origin_sim = event.get("origin_sim", "?")
         myth_name  = event.get("myth_name", "desconocido")
         myth_type  = event.get("myth_type", "mito_moral")
-        par        = event.get("par", [])
-        intensity  = event.get("intensity", 1.0)
+        if myth_type not in _TIPOS_MITO:
+            myth_type = "mito_moral"
+        par        = [a for a in event.get("par", []) if a in _ARCH_RESONANCE][:2]
+        intensity  = _intensidad(event.get("intensity", 1.0))
 
         logger.info(
             f"[ECO MÍTICO] Mito '{myth_name}' de {origin_sim} "
@@ -530,7 +544,6 @@ class AgentTransferHandler:
                     agent._pending_liminal_encounter = {
                         "resonancia":         eco_symbol,
                         "dominant_archetype": par[0] if par else "sombra",
-                        "nombre":             f"Eco de {origin_sim}",
                     }
                 if hasattr(agent, "episodic_log"):
                     agent.episodic_log.append(
@@ -555,10 +568,8 @@ class AgentTransferHandler:
         for entry in (agent_a, agent_b):
             local_agent = self._agents.agents.get(entry.get("id", ""))
             if local_agent and hasattr(local_agent, "episodic_log"):
-                other = agent_b if entry == agent_a else agent_a
                 local_agent.episodic_log.append(
-                    f"[LIMINAL] Me encontré con '{other.get('nombre')}' "
-                    f"de otra civilización en la Zona Liminal (tick {tick})."
+                    "[LIMINAL] Me encontré con alguien de otra civilización en la Zona Liminal."
                 )
 
     # ── Estado público ────────────────────────────────────────────────────────

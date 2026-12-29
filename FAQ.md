@@ -162,7 +162,7 @@ NARRATIVE_ENABLED=0 python scripts/run_simulation.py --seeds-file data/seeds/100
 
 ### 13. ¿Cómo retomo una simulación que dejé pausada?
 
-El `CheckpointManager` guarda el estado completo cada 10 días simulados y también al interrumpir con `Ctrl+C`. Para reanudar:
+El `CheckpointManager` guarda el estado completo cada 10 días simulados y también al interrumpir con `Ctrl+C`. Reanudar da exactamente la misma historia que no haber parado, siempre que no haya cambiado el código del motor. Para reanudar:
 
 - **Desde `main.py`:** el botón **Continuar** en la página de inicio retoma automáticamente desde el último checkpoint.
 - **Desde línea de comandos:**
@@ -171,7 +171,7 @@ python scripts/run_simulation.py --resume --days 500
 python scripts/run_simulation.py --resume --days 0    # hasta extinción
 ```
 
-Los checkpoints están en `data/checkpoints/checkpoint_*.json`. El más reciente se usa automáticamente. Si el archivo de DB y el checkpoint están sincronizados, se puede reanudar incluso después de cerrar y reabrir la PC.
+Los checkpoints están en `data/checkpoints/`: cada uno son dos archivos, `checkpoint_*.json` (legible) y `checkpoint_*.estado` (copia exacta). Si falta el segundo, está dañado o es de otra versión del motor, se reanuda desde el JSON y se avisa que la continuación es aproximada. El más reciente se usa automáticamente. Si el archivo de DB y el checkpoint están sincronizados, se puede reanudar incluso después de cerrar y reabrir la PC.
 
 ---
 
@@ -219,6 +219,8 @@ SELECT nombre, dia_muerte, arquetipo_dominante FROM agentes WHERE is_alive = 0;
 No. Las narrativas son archivos Markdown planos en `vault/Colectivo/Leyendas/` y los perfiles de agentes en `vault/Personas/`. Se pueden leer con cualquier editor de texto.
 
 Obsidian aporta la capa de visualización: el grafo de relaciones entre personas, leyendas y tribus, los vínculos entre documentos, y la navegación visual del vault completo. Es la forma más rica de explorar los resultados, pero es completamente opcional.
+
+El vault es solo de salida: editar una ficha no cambia al agente.
 
 Si se instala Obsidian, basta con abrir la carpeta `vault/` como vault existente. El grafo de conocimiento se construye automáticamente a partir del frontmatter YAML que el simulador escribe en cada archivo.
 

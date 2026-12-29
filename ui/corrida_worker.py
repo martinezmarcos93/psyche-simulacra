@@ -218,14 +218,17 @@ def _ver_estado_final(d: Path, cfg, C, puerto: int, hub_url: str) -> None:
     from ui import db_reader
 
     os.environ["NARRATIVE_ENABLED"] = "false"   # el visor no narra
-    checkpoints = sorted((d / "data" / "checkpoints").glob("checkpoint_*.json"))
+    from persistence.checkpoint import listar_checkpoints, ruta_exacta
+    checkpoints = listar_checkpoints(d / "data" / "checkpoints")
     if not checkpoints:
         C.escribir_estado(d, visor={"error": "La corrida no tiene ningún guardado"})
         return
 
     tmp = Path(tempfile.mkdtemp(prefix="psyche_visor_"))
     (tmp / "checkpoints").mkdir()
-    shutil.copy2(checkpoints[-1], tmp / "checkpoints" / checkpoints[-1].name)
+    for f in (checkpoints[0], ruta_exacta(checkpoints[0])):
+        if f.is_file():
+            shutil.copy2(f, tmp / "checkpoints" / f.name)
     os.chdir(tmp)
     db_reader.configurar(d / "data")
     app_state = AppState()
