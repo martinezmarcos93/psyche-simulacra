@@ -20,5 +20,5 @@ adicción, todavía no.
 **Bloqueos:** ninguno.
 
 **Notas:** correr la suite con `NARRATIVE_ENABLED=0 PYTHONHASHSEED=0`: sin eso, Ollama genera textos y
-tarda ~50 min en vez de pocos minutos. No hay CI. Los checkpoints anteriores al 29/12 se reanudan de forma aproximada (se avisa).
+tarda ~50 min en vez de ~15. No hay CI. Los checkpoints anteriores al 29/12 se reanudan de forma aproximada (se avisa).
 <!-- /PUNTO-DE-CONTROL -->
