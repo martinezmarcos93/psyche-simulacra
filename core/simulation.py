@@ -145,6 +145,7 @@ class SimulationRunner:
             self._last_cp_dia  = -1
             # Lo ocurrido en la prehistoria no cuenta como flujo del día 1.
             self._sincronizar_flujos()
+            self.agents.cohortes.sincronizar(self.agents.birth_log)
 
     def _sincronizar_flujos(self) -> None:
         self.contador_flujos.sincronizar(
@@ -213,8 +214,12 @@ class SimulationRunner:
         day_m = dataclasses.replace(day_m, **flujo.columnas())
         self.metrics_exporter.record_tribus(flujo.por_tribu)
         self.metrics_exporter.record(day_m)
+        self.agents.cohortes.registrar_dia(
+            self.agents.agents, self.agents.social_network, self.agents.birth_log,
+        )
         if dia % 10 == 0:
             self.metrics_exporter.flush()
+            self._exportar_cohortes(dia)
 
         # Experimento EDEN: persistir el evento del switch una sola vez, el
         # día que ocurre (AgentCore.eden_event no cambia después — ver
@@ -253,6 +258,11 @@ class SimulationRunner:
             self._cp_pendiente = f"auto_dia_{dia}"
         elif len(self.buffer) >= 200:
             self.buffer.flush()
+
+    def _exportar_cohortes(self, dia: int) -> None:
+        self.metrics_exporter.write_cohortes(
+            self.agents.cohortes.filas(dia, self.agents.birth_log, self.agents.death_log)
+        )
 
     def _guardar_pendiente(self) -> None:
         if self._cp_pendiente is not None:
@@ -489,6 +499,7 @@ class SimulationRunner:
         try:
             self.metrics_exporter.flush()
             self.metrics_exporter.export_summary()
+            self._exportar_cohortes(self.current_dia)
         except Exception as e:
             print(f"[shutdown] metrics error: {e}", file=sys.stderr)
 
@@ -576,6 +587,10 @@ class SimulationRunner:
             # Checkpoint viejo o de otro motor: reconstrucción aproximada desde el JSON
             runner.world.restore_from_state_dict(data["world"])
             runner.agents = AgentCore.from_dict(data["agentes"], runner.world)
+
+        # La conexión que los tenía de viaje ya no existe: vuelven a este mundo
+        for agent in runner.agents.agents.values():
+            agent.in_liminal = False
 
         # Re-wiring con el clock y agents restaurados
         runner._wire_handlers()

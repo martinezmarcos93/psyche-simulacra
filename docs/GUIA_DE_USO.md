@@ -113,6 +113,7 @@ Cada corrida tiene su carpeta (en Windows: `Documentos\PsycheSimulacra\corridas`
 | `config.json` | Exactamente qué se configuró. Sirve para citar el experimento. |
 | `estado.json` | Último estado: día, vivos, tribus, si el orden se rompió (día, persona, acción y perfil psicológico de quien lo rompió). |
 | `data/metrics/emergence_series.csv` | Serie diaria de métricas (se abre con Excel o LibreOffice). |
+| `data/metrics/cohortes.csv` | Una fila por persona nacida en el mundo: cuándo nació y murió, de qué, cuándo murieron sus progenitores y cuántos días de infancia tuvo cerca (mismo hexágono o vecino) a un progenitor, a un adulto con vínculo o a cualquier adulto. |
 | `data/metrics/emergence_summary.json` | Resumen estadístico de toda la corrida. |
 | `data/metrics/eden_event.json` | Solo en Edén, si el orden se rompió: el acto de ruptura completo. |
 | `data/db/simulation.db` | Base de datos completa (SQLite): personas, muertes, clima, cultura. |

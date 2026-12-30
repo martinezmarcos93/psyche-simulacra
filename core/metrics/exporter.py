@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from .cohortes import FilaCohorte
     from .emergence import DayMetrics
     from .flujos import FlujoTribu
 
@@ -20,6 +21,7 @@ class MetricsExporter:
     - Serie temporal: data/metrics/emergence_series.csv
     - Resumen agregado: data/metrics/emergence_summary.json
     - Flujos por tribu: data/metrics/tribe_flows.csv (una fila por día y tribu)
+    - Vida de cada nacido: data/metrics/cohortes.csv (se reescribe entero)
     """
 
     def __init__(self, output_dir: str = _DEFAULT_DIR) -> None:
@@ -27,6 +29,7 @@ class MetricsExporter:
         self._dir.mkdir(parents=True, exist_ok=True)
         self._csv_path = self._dir / "emergence_series.csv"
         self._tribus_path = self._dir / "tribe_flows.csv"
+        self._cohortes_path = self._dir / "cohortes.csv"
         self._buffer:  list[DayMetrics] = []
         self._buffer_tribus: list[FlujoTribu] = []
 
@@ -35,6 +38,15 @@ class MetricsExporter:
 
     def record(self, metrics: "DayMetrics") -> None:
         self._buffer.append(metrics)
+
+    def write_cohortes(self, filas: "list[FilaCohorte]") -> None:
+        if not filas:
+            self._cohortes_path.unlink(missing_ok=True)  # no dejar el de una corrida anterior
+            return
+        tmp = self._cohortes_path.with_suffix(".tmp")
+        tmp.unlink(missing_ok=True)
+        _anexar(tmp, [asdict(f) for f in filas])
+        tmp.replace(self._cohortes_path)
 
     def flush(self) -> None:
         if self._buffer:

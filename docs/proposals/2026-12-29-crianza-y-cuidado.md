@@ -1,6 +1,6 @@
 # Plan: crianza y cuidado
 
-**Fecha:** 2026-12-29 · **Estado:** propuesta, sin implementar. Decide Marcos.
+**Fecha:** 2026-12-29 · **Estado:** etapas 0 y 1 implementadas (rama `feat/cuidado`); el resto, sin empezar.
 
 **Objetivo:** que haya generaciones: nacidos que lleguen a los 16 años, tengan hijos y
 hereden cultura. Hoy, 0 de 63 nacidos en tres mundos pasaron de los 9 años.
@@ -29,6 +29,15 @@ hereden cultura. Hoy, 0 de 63 nacidos en tres mundos pasaron de los 9 años.
 catástrofes; en la única base con varios casos (Simulacion_06) fueron sequía 6, invierno 4,
 orfandad 2 y sed 1. La etapa 1 lo mide.
 
+## Primeros datos con las etapas 0 y 1
+
+- **Congelados:** antes, 8 personas en dos corridas de 90 días pasaron entre 13 y 83 medianoches
+  en un hexágono liminal; ahora, 6 personas con 1 o 2 cada una.
+- **Nacidos:** en 400 días (semilla 1) nacieron 26 y los 26 siguen vivos. Tuvieron un progenitor
+  cerca (mismo hexágono o vecino) el 1,8 % de los días, un adulto con vínculo el 3,4 % y
+  cualquier adulto el 26,6 %. Para ver de qué mueren hacen falta corridas más largas.
+- **Sed junto al agua:** sigue igual (7 muertes en las dos corridas de 90 días). Es la etapa 2.
+
 ## Etapas
 
 Cada una es una rama y se puede descartar sin tocar las otras.
@@ -38,7 +47,8 @@ Cada una es una rama y se puede descartar sin tocar las otras.
   (se suspende) y «está parado en un hexágono liminal» (sigue viviendo, con sus efectos).
 - **Listo cuando:** un test muestra que quien entra a un hexágono liminal puede salir, y que
   un viajero de la red sigue suspendido.
-- Cambia la historia de las semillas ya corridas. Las corridas viejas se repiten con `9cfb11b`.
+- Cambia la historia de las semillas ya corridas. Las corridas viejas se repiten con `6304fb4`
+  (o con la versión que las generó).
 
 ### 1. Registrar la vida de los nacidos
 - Un archivo `cohortes.csv` por corrida: nacimiento, muerte, causa, edad, días con un cuidador
@@ -81,8 +91,7 @@ Cada una es una rama y se puede descartar sin tocar las otras.
   eso cuesta tiempo y cansancio, y puede faltar.
 - **Rendimiento:** buscar cuidador solo entre quienes están en el mismo hexágono o en el vecino.
 
-## Decisiones para Marcos
-1. ¿El arreglo del congelamiento va activado para todos? Recomendado: sí, es un bug.
-2. ¿Quien está en crisis sigue muriendo de sed si nadie lo cuida? Recomendado: sí; así el
-   vínculo social pasa a ser lo que salva.
-3. ¿`CUIDADO_ENABLED` arranca apagado? Recomendado: sí, hasta tener la etapa 5.
+## Decisiones de Marcos (29/12)
+1. El arreglo del congelamiento va activado para todas las corridas.
+2. Quien está en crisis sigue muriendo de sed si nadie lo cuida: el vínculo es lo que salva.
+3. `CUIDADO_ENABLED` arranca apagado hasta tener la etapa 5.

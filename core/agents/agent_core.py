@@ -22,6 +22,7 @@ from core.social.genealogy import LineageGraph
 from core.social.knowledge import KnowledgeSystem, KnowledgeUnit, _ALL_KNOWLEDGE, _DISCOVERY_TRIGGERS, ArtifactSystem
 from core.social.emergent_lexicon import EmergentLexiconSystem
 from core.liminal.collective_echo import MultiverseCollectiveEcho
+from core.metrics.cohortes import RegistroCohortes
 from core.world.substances import SUBSTANCES
 from .psyche.episodic_memory import EpisodicMemory, MemoryRecord
 from .psyche.dissociation import DissociativeState, select_tipo, ANSIEDAD_UMBRAL, DIAS_UMBRAL, DIAS_PERMANENCIA
@@ -146,6 +147,7 @@ class AgentCore:
         self.agents:     dict[str, Agent]   = {}
         self._death_log: list[dict]         = []
         self._birth_log: list[dict]         = []
+        self.cohortes = RegistroCohortes()  # observador: no influye en la historia
 
         # Ciclo de vida — estado de reproducción
         self._rng               = random.Random(seed + 1)
@@ -286,7 +288,7 @@ class AgentCore:
             for sname in agent._active_substances:
                 defn = SUBSTANCES.get(sname)
                 if defn is not None and defn.myth_pressure_boost > 0:
-                    amp = 1.5 if agent.in_liminal else 1.0
+                    amp = 1.5 if agent.en_hex_liminal else 1.0
                     lf_sub.myth_pressure = min(
                         1.0, lf_sub.myth_pressure + defn.myth_pressure_boost * amp * 0.4
                     )
@@ -3761,14 +3763,13 @@ class AgentCore:
                 lf.confusion     = min(1.0, lf.confusion     + lhex.misterio * 0.04)
                 # Ansiedad individual: el lugar no es comprensible
                 agent.ansiedad = min(1.0, agent.ansiedad + lhex.misterio * 0.03)
-                agent.in_liminal = True
+                agent._hex_liminal = lhex.coord
 
                 # Muerte ambiental inexplicable (fauna liminal, microclima extremo)
                 # prob = misterio × 0.002 — baja, pero no nula → terror epistemológico
                 if self._rng.random() < lhex.misterio * 0.002:
                     tribe_id = self.tribe_manager.get_tribe_id(agent.id)
                     self._register_death(agent, tp, "causa_liminal_inexplicable")
-                    agent.in_liminal = False  # evitar estado muerto+en_liminal
                     # Registrar en memoria cultural: muerte sin causa = tabú
                     if tribe_id:
                         cmem = self.tribe_manager.cultural_memories.get(tribe_id)

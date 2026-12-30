@@ -4,10 +4,10 @@
 **Actualizado:** 2026-12-29
 
 **Tarea actual:** aislamiento del mundo en `main` y en GitHub (`6304fb4`, ADR-002). Plan de
-crianza escrito, sin implementar: `docs/proposals/2026-12-29-crianza-y-cuidado.md`.
+crianza (`docs/proposals/2026-12-29-crianza-y-cuidado.md`): etapas 0 (congelados) y 1
+(`cohortes.csv`) hechas en la rama local `feat/cuidado`, sin push ni merge.
 
-**Próximo paso:** que Marcos responda las 3 decisiones del plan; empezar por la etapa 0
-(personas congeladas en hexágonos liminales por `in_liminal`).
+**Próximo paso:** OK de Marcos al merge de `feat/cuidado`; después, etapa 2 (cuidado).
 
 **Pendientes:**
 - Probar el instalador en un Windows real (`packaging\build.bat`), incluido `hash_seed=0`.
@@ -19,6 +19,6 @@ adicción, todavía no.
 
 **Bloqueos:** ninguno.
 
-**Notas:** suite completa ~50 min repartida en 3 procesos, con `PYTHONHASHSEED=0`; no hay
-CI. Los checkpoints anteriores al 29/12 se reanudan de forma aproximada (se avisa).
+**Notas:** correr la suite con `NARRATIVE_ENABLED=0 PYTHONHASHSEED=0`: sin eso, Ollama genera textos y
+tarda ~50 min en vez de pocos minutos. No hay CI. Los checkpoints anteriores al 29/12 se reanudan de forma aproximada (se avisa).
 <!-- /PUNTO-DE-CONTROL -->

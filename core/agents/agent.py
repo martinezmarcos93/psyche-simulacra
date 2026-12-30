@@ -155,8 +155,10 @@ class Agent:
         # Rencores arquetípicos (Hito I — Roadmap 4): otro_id → nivel (0.0–1.0)
         self.resentments: dict[str, float] = {}
 
-        # Zona Liminal — True cuando el agente está en tránsito intersimulación
+        # De viaje en otra simulación (Zona Liminal): acá queda suspendido hasta volver
         self.in_liminal: bool = False
+        # Hexágono liminal de este mundo donde lo encontró la última medianoche
+        self._hex_liminal: tuple[int, int] | None = None
         # Encuentro liminal pendiente de procesar en el próximo ciclo de sueños
         self._pending_liminal_encounter: dict | None = None
 
@@ -196,6 +198,11 @@ class Agent:
     @property
     def es_infante(self) -> bool:
         return self.edad < _EDAD_INFANCIA
+
+    @property
+    def en_hex_liminal(self) -> bool:
+        """Está en un hexágono liminal de este mundo. No lo suspende: sigue viviendo."""
+        return self._hex_liminal == self.posicion
 
     @property
     def fase_desarrollo(self) -> str:
@@ -970,13 +977,13 @@ class Agent:
     def _consume_substance(self, name: str) -> None:
         """
         Aplica los efectos de una sustancia al agente.
-        Si el agente está en tránsito liminal, los efectos se amplían × 1.5.
+        Si el agente está en un hexágono liminal, los efectos se amplían × 1.5.
         """
         defn = SUBSTANCES.get(name)
         if defn is None:
             return
 
-        amp = 1.5 if self.in_liminal else 1.0
+        amp = 1.5 if self.en_hex_liminal else 1.0
 
         # Registrar efecto activo (se extiende si ya estaba activo)
         self._active_substances[name] = defn.duration_ticks
