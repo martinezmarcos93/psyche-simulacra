@@ -3,12 +3,11 @@
 <!-- PUNTO-DE-CONTROL -->
 **Actualizado:** 2026-12-29
 
-**Tarea actual:** aislamiento del mundo terminado en la rama local
-`feat/aislamiento-simulacion` (sin push ni merge). Detalle en
-`docs/decisions/ADR-002-aislamiento-del-mundo.md`.
+**Tarea actual:** aislamiento del mundo en `main` y en GitHub (`6304fb4`, ADR-002). Plan de
+crianza escrito, sin implementar: `docs/proposals/2026-12-29-crianza-y-cuidado.md`.
 
-**Próximo paso:** que Marcos apruebe el merge y elija la primera mejora. Recomendado:
-crianza de los niños (hoy viven solos desde que nacen).
+**Próximo paso:** que Marcos responda las 3 decisiones del plan; empezar por la etapa 0
+(personas congeladas en hexágonos liminales por `in_liminal`).
 
 **Pendientes:**
 - Probar el instalador en un Windows real (`packaging\build.bat`), incluido `hash_seed=0`.
